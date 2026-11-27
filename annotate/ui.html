@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ติดป้ายเอกสาร IT</title>
+<style>
+:root{
+  --bg:#f6f6f3; --panel:#ffffff; --ink:#1d1d1b; --muted:#6b6b66; --line:#e2e1dc; --accent:#2f5bd3;
+  --A:#dbe7ff; --A-ink:#1f4fbf; --B:#ffe6bd; --B-ink:#8f5300; --C:#d6f1e1; --C-ink:#17703f; --O:#e9e9e9; --O-ink:#555;
+  --ok:#2e9e5b; --warn:#d19500;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#161719; --panel:#1f2023; --ink:#e8e8e6; --muted:#9a9a96; --line:#34353b; --accent:#86a6ff;
+    --A:#22335a; --A-ink:#aec5ff; --B:#4a3514; --B-ink:#ffcb7d; --C:#173b28; --C-ink:#93e2b5; --O:#333; --O-ink:#bbb; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Leelawadee UI","Segoe UI",Tahoma,sans-serif}
+header{display:flex;gap:10px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+header b{font-size:15px;margin-right:8px}
+input,select,textarea,button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
+button{cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+main{display:grid;grid-template-columns:190px minmax(0,1fr) 290px;height:calc(100vh - 52px)}
+#list{overflow:auto;border-right:1px solid var(--line);font-size:13px}
+#list div{padding:4px 10px;cursor:pointer;display:flex;align-items:center;gap:6px}
+#list div:hover{background:var(--O)}
+#list div.cur{background:var(--A)}
+#list .k{color:var(--muted);margin-left:auto;font-size:12px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--line);flex:none}
+.dot.done{background:var(--ok)} .dot.unsure{background:var(--warn)} .dot.skip{background:var(--muted)}
+#center{overflow:auto;padding:14px 20px 40px}
+#bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;color:var(--muted);font-size:13px}
+#text{white-space:pre-wrap;word-break:break-word;font-size:16px;line-height:2.15;background:var(--panel);
+  border:1px solid var(--line);border-radius:8px;padding:16px 18px;min-height:200px}
+mark{color:inherit;border-radius:3px;cursor:pointer;border:1.5px solid transparent;padding:1px 0}
+mark::after{content:attr(data-t);font-size:9px;font-weight:700;margin-left:2px;vertical-align:super;line-height:0}
+mark.gA{background:var(--A)} mark.gA::after{color:var(--A-ink)}
+mark.gB{background:var(--B)} mark.gB::after{color:var(--B-ink)}
+mark.gC{background:var(--C)} mark.gC::after{color:var(--C-ink)}
+mark.gO{background:var(--O)} mark.gO::after{color:var(--O-ink)}
+mark.pre{border-style:dashed;border-color:var(--muted)}
+mark.pre.one{border-color:#d97706;border-width:2px} /* cloud: มี model เดียวที่ติด ตรวจให้ละเอียด */
+mark.on{outline:2px solid var(--accent);outline-offset:1px}
+mark.clash{border-color:#d33;border-style:solid}
+#selinfo{min-height:20px;margin:8px 0;color:var(--muted);font-size:13px}
+#actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+#note{width:100%;margin-top:10px;min-height:46px}
+#side{overflow:auto;border-left:1px solid var(--line);padding:10px 12px;background:var(--panel);font-size:13px}
+#side h4{margin:12px 0 4px;font-size:12px;color:var(--muted);font-weight:600}
+.tbtn{display:flex;align-items:center;gap:7px;width:100%;text-align:left;padding:3px 6px;margin:2px 0;border-radius:5px}
+.chip{width:12px;height:12px;border-radius:3px;flex:none}
+.tbtn .n{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+kbd{font:11px/1 Consolas,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:2px 5px;background:var(--bg)}
+.desc{color:var(--muted);font-size:12px;margin:0 0 4px 25px;line-height:1.35}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:6px 14px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.show{opacity:.92}
+ul{margin:4px 0;padding-left:18px} li{margin:2px 0}
+@media (max-width:900px){ main{grid-template-columns:1fr;height:auto} #list{max-height:160px;border-right:0;border-bottom:1px solid var(--line)} #side{border-left:0;border-top:1px solid var(--line)} }
+</style>
+</head>
+<body>
+<header>
+  <b>ติดป้ายเอกสาร IT</b>
+  <label>ผู้ติดป้าย <input id="ann" size="8" placeholder="เช่น A"></label>
+  <label>ป้ายร่าง <select id="pre">
+    <option value="qwen">Qwen + กฎ</option><option value="rules">กฎอย่างเดียว</option><option value="cloud">LLM cloud สองตัว (TOR, สังเคราะห์)</option><option value="none">ไม่มี (ติดเองทั้งหมด)</option><option value="check">ตรวจเฉลยซ้ำ (เฉพาะจุดสงสัย)</option>
+  </select></label>
+  <button id="go" class="primary">เริ่ม</button>
+  <span id="prog" style="color:var(--muted)"></span>
+</header>
+<main>
+  <nav id="list"></nav>
+  <section id="center">
+    <div id="bar"></div>
+    <div id="text">ใส่ชื่อผู้ติดป้ายแล้วกด "เริ่ม"</div>
+    <div id="selinfo"></div>
+    <div id="actions">
+      <button id="save" class="primary" disabled title="Ctrl+Enter">บันทึก เสร็จ → ถัดไป</button>
+      <button id="unsure" disabled>บันทึก ไม่แน่ใจ</button>
+      <button id="skip" disabled title="ท่อนที่ใช้ไม่ได้ เช่น ข้อความเสีย อ่านไม่ออก">ข้ามท่อนนี้</button>
+      <button id="prev" disabled title="Alt+←">← ก่อนหน้า</button>
+      <button id="next" disabled title="Alt+→">ถัดไป →</button>
+      <button id="open" disabled>เปิดไฟล์ต้นฉบับ</button>
+      <label style="margin-left:auto"><input type="checkbox" id="prop" checked> ปิดข้อความเดียวกันทุกจุดในท่อน</label>
+    </div>
+    <textarea id="note" placeholder="หมายเหตุ (กรณีก้ำกึ่ง เหตุผลที่ไม่แน่ใจ)"></textarea>
+  </section>
+  <aside id="side">
+    <div id="palette"></div>
+    <h4>วิธีใช้</h4>
+    <ul>
+      <li>ลากเลือกข้อความ แล้วกดปุ่มลัดหรือคลิกประเภท</li>
+      <li>คลิกป้ายเพื่อเลือก แล้วกดปุ่มลัดเพื่อเปลี่ยนประเภท, <kbd>Del</kbd> ลบ, <kbd>Enter</kbd> ยืนยัน</li>
+      <li>เส้นประ = ป้ายร่างหรือป้ายที่ระบบเติมให้ ยังไม่มีคนตรวจ (บันทึกแล้วนับว่ายอมรับทั้งหมด)</li>
+      <li>ไม่รวมคำนำหน้า (คุณ นาย Mr. K.) และไม่รวมช่องว่างหัวท้าย</li>
+    </ul>
+    <h4>ไม่ต้องปิด</h4>
+    <ul>
+      <li>ชื่อผลิตภัณฑ์ รุ่น เวอร์ชัน และผู้ผลิต (Cisco, Oracle 19c)</li>
+      <li>มาตรฐาน กฎหมาย หน่วยงานกำกับ (ISO 27001, PDPA, ธปท.)</li>
+      <li>รหัสสาธารณะ: CVE, CWE, KB, RFC</li>
+      <li>ตัวเลขทั่วไป: SLA 99.9%, VAT 7%, จำนวนผู้ใช้ port วันที่</li>
+      <li>เบอร์กลางและอีเมลกลางของผู้ผลิตหรือหน่วยงานรัฐ</li>
+    </ul>
+  </aside>
+</main>
+<div id="toast"></div>
+<script>
+const TYPES = {
+  PERSON:['A','q','ชื่อ นามสกุล ชื่อเล่น ชื่อย่อของบุคคล ทั้งไทยและอังกฤษ'],
+  PHONE:['A','w','เบอร์โทรและแฟกซ์ของบุคคล ลูกค้า และหน่วยงานผู้ว่าจ้าง (ไม่ติดสายด่วนของหน่วยงานอื่น)'],
+  EMAIL:['A','e','อีเมลของบุคคลและลูกค้าทุกรายการ รวมอีเมลกลางของลูกค้า (ไม่ติดอีเมลกลางของหน่วยงานอื่น)'],
+  ADDRESS:['A','r','ที่อยู่ ทั้งก้อนต่อเนื่อง'],
+  PERSON_ID:['A','t','เลขบัตรประชาชน รหัสพนักงาน เลขใบอนุญาตส่วนบุคคล'],
+  CUSTOMER_ORG:['B','a','ชื่อลูกค้า / เจ้าของโครงการ ทุกรูปเขียน (ชื่อเต็ม ไทย อังกฤษ ตัวย่อ)'],
+  PROVIDER_ORG:['O','s','ชื่อบริษัทผู้จัดทำ / ผู้ขาย (นโยบายเลือกได้ ไม่นับเป็นการรั่ว)'],
+  PROJECT:['B','d','ชื่อเฉพาะของโครงการ ชื่อรหัสโครงการ (ไม่รวมคำว่า โครงการ)'],
+  PRICE:['B','f','ราคา งบประมาณ ราคากลาง ส่วนลด MA% ของโครงการนี้ ไม่รวมคำว่า บาท'],
+  DOC_ID:['B','g','เลขที่ข้อเสนอ สัญญา PO TOR ประกาศ หนังสือราชการ (เฉพาะตัวเลข)'],
+  TAX_ID:['B','h','เลขผู้เสียภาษี / เลขนิติบุคคล'],
+  IP:['C','z','IP address และ subnet'],
+  HOST:['C','x','hostname, FQDN, URL ภายใน'],
+  SECRET:['C','c','รหัสผ่าน API key token connection string (ทั้งสาย)'],
+  ACCOUNT:['C','v','ชื่อบัญชีผู้ใช้ระบบ (username, service account)'],
+};
+const KEY2TYPE = Object.fromEntries(Object.entries(TYPES).map(([t,v]) => [v[1], t]));
+const GROUPS = {A:'บุคคล', B:'ธุรกิจ', C:'เทคนิค', O:'เลือกได้'};
+const S = {ann:'', pre:'qwen', items:[], cur:null, item:null, spans:[], selIdx:-1, dirty:false, t0:0};
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function mem(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 1600); }
+async function api(path, body){
+  const r = await fetch(path, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : {});
+  const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j;
+}
+
+function buildPalette(){
+  let h = '';
+  for (const g of ['A','B','C','O']) {
+    h += `<h4>${GROUPS[g]}</h4>`;
+    for (const [t, [gg, k, d]] of Object.entries(TYPES)) if (gg === g)
+      h += `<button class="tbtn" data-type="${t}"><span class="chip" style="background:var(--${g})"></span>${t}<span class="n" id="n-${t}"></span><kbd>${k}</kbd></button><div class="desc">${d}</div>`;
+  }
+  $('palette').innerHTML = h;
+  $('palette').querySelectorAll('.tbtn').forEach(b => b.onmousedown = e => { e.preventDefault(); applyType(b.dataset.type); });
+}
+
+async function start(){
+  const ann = $('ann').value.trim();
+  if (!/^[A-Za-z0-9_-]{1,20}$/.test(ann)) { alert('ชื่อผู้ติดป้ายใช้ได้เฉพาะ A-Z a-z 0-9 _ - ไม่เกิน 20 ตัว'); return; }
+  if (S.dirty && !confirm('ท่อนนี้ยังไม่ได้บันทึก ทิ้งการแก้ไข?')) return;
+  S.dirty = false; S.ann = ann; S.pre = $('pre').value; mem('ann', ann); mem('pre', S.pre);
+  S.items = await api(`/api/items?ann=${encodeURIComponent(ann)}`);
+  if (S.pre === 'check') S.items = S.items.filter(x => S.meta.check_ids.includes(x.id));
+  const first = S.items.find(x => !x.status) || S.items[0];
+  ['save','unsure','skip','prev','next','open'].forEach(id => $(id).disabled = false);
+  if (first) await load(first.id); else renderList();
+}
+
+async function load(id){
+  if (S.dirty && !confirm('ท่อนนี้ยังไม่ได้บันทึก ทิ้งการแก้ไข?')) return;
+  const it = await api(`/api/item?ann=${encodeURIComponent(S.ann)}&id=${encodeURIComponent(id)}&pre=${S.pre}`);
+  S.item = it; S.cur = id; S.selIdx = -1; S.dirty = false; S.t0 = Date.now();
+  S.spans = it.spans.map(x => [x[0], x[1], x[2], x[3] || 'human']);
+  $('note').value = it.note || '';
+  render(); renderList();
+  $('center').scrollTop = 0;
+}
+
+function renderList(){
+  const done = S.items.filter(x => x.status).length;
+  $('prog').textContent = S.items.length ? `ทำแล้ว ${done}/${S.items.length} ท่อน` : '';
+  $('list').innerHTML = S.items.map(x =>
+    `<div data-id="${x.id}" class="${x.id === S.cur ? 'cur' : ''}"><span class="dot ${x.status}"></span>${x.order + 1}<span class="k">${x.kind} · ${(x.chars / 1000).toFixed(1)}k</span></div>`).join('');
+  $('list').querySelectorAll('div').forEach(d => d.onclick = () => load(d.dataset.id));
+  const cur = $('list').querySelector('.cur'); if (cur) cur.scrollIntoView({block:'nearest'});
+}
+
+const seg = (s, str) => `<span class="seg" data-s="${s}">${esc(str)}</span>`;
+const isPre = src => src !== 'human' && !src.includes('+');
+
+function render(){
+  const t = S.item.text;
+  S.spans.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  // ช่วงทับกันเกิดได้เฉพาะรอบตัดสิน (final) ที่รวมป้ายของหลายคน: แสดงส่วนที่เหลือของช่วงหลัง และทำกรอบแดงให้เลือกตัดสิน
+  const clash = new Set();
+  S.spans.forEach((x, i) => { for (let j = i + 1; j < S.spans.length && S.spans[j][0] < x[1]; j++) { clash.add(i); clash.add(j); } });
+  let h = '', p = 0;
+  S.spans.forEach((x, i) => {
+    const a = Math.max(x[0], p);
+    if (a > p) h += seg(p, t.slice(p, a));
+    const cls = `g${TYPES[x[2]][0]}${isPre(x[3]) ? ' pre' : ''}${(S.pre === 'cloud' && isPre(x[3]) && x[3] !== 'both') || (S.pre === 'check' && isPre(x[3])) ? ' one' : ''}${clash.has(i) ? ' clash' : ''}${i === S.selIdx ? ' on' : ''}`;
+    const body = x[1] > a ? seg(a, t.slice(a, x[1])) : '';
+    h += `<mark class="${cls}" data-i="${i}" data-t="${x[2]}" title="${x[2]} · ${esc(x[3])} · ${x[0]}-${x[1]}">${body}</mark>`;
+    p = Math.max(p, x[1]);
+  });
+  if (p < t.length) h += seg(p, t.slice(p));
+  $('text').innerHTML = h;
+  S.clash = clash.size;
+  for (const k of Object.keys(TYPES)) { const n = S.spans.filter(x => x[2] === k).length; $('n-' + k).textContent = n || ''; }
+  const pending = S.spans.filter(x => isPre(x[3])).length;
+  const loc = S.item.locs ? `${S.item.locs[0]} – ${S.item.locs[1]}` : '';
+  $('bar').innerHTML = `<b style="color:var(--ink)">ท่อน ${S.item.order + 1}</b> <span>${S.item.kind}</span> <span>${loc}</span>
+    <span>${t.length.toLocaleString()} ตัวอักษร</span> <span>ป้าย ${S.spans.length}</span>
+    ${pending ? `<span>ยังไม่ตรวจ ${pending}</span>` : ''} ${S.clash ? `<span style="color:#d33">ป้ายทับกัน ${S.clash}</span>` : ''} ${S.item.saved ? `<span>บันทึกแล้ว (${S.item.status})</span>` : ''}
+    ${S.dirty ? '<span style="color:var(--warn)">● ยังไม่บันทึก</span>' : ''}`;
+  showSel();
+}
+
+function pos(node, off){
+  if (node.nodeType === 3) { const sg = node.parentElement.closest('.seg'); return sg ? +sg.dataset.s + off : null; }
+  const kids = node.childNodes;
+  if (off < kids.length) { const el = kids[off]; const sg = el.nodeType === 1 ? (el.matches('.seg') ? el : el.querySelector('.seg')) : el.parentElement.closest('.seg');
+    if (sg) return +sg.dataset.s; }
+  const all = node.querySelectorAll ? node.querySelectorAll('.seg') : [];
+  if (all.length) { const l = all[all.length - 1]; return +l.dataset.s + l.textContent.length; }
+  return null;
+}
+
+function selRange(){
+  const sel = window.getSelection();
+  if (!S.item || !sel.rangeCount || sel.isCollapsed) return null;
+  const r = sel.getRangeAt(0);
+  if (!$('text').contains(r.commonAncestorContainer)) return null;
+  let s = pos(r.startContainer, r.startOffset), e = pos(r.endContainer, r.endOffset);
+  if (s == null || e == null) return null;
+  const t = S.item.text;
+  while (s < e && /\s/.test(t[s])) s++;
+  while (e > s && /\s/.test(t[e - 1])) e--;
+  return e > s ? [s, e] : null;
+}
+
+function showSel(){
+  const r = selRange();
+  if (r) { const s = S.item.text.slice(r[0], r[1]); $('selinfo').textContent = `เลือก: "${s.length > 80 ? s.slice(0, 80) + '…' : s}" — กดปุ่มลัดประเภท`; }
+  else if (S.selIdx >= 0) { const x = S.spans[S.selIdx]; $('selinfo').textContent = `ป้าย ${x[2]} (${x[3]}) — กดปุ่มลัดเพื่อเปลี่ยน, Del ลบ, Enter ยืนยัน, Esc ยกเลิก`; }
+  else $('selinfo').textContent = '';
+}
+
+const TH = /[฀-๿]/, TITLES = ['คุณ','นาย','นาง','น.ส.','ดร.','พี่','น้อง'];
+function boundaryOk(t, s, e){
+  const L = s > 0 ? t[s - 1] : ' ', R = e < t.length ? t[e] : ' ';
+  if (TH.test(t.slice(s, e))) { if (e - s >= 5) return true; return (!TH.test(L) || TITLES.some(x => t.slice(0, s).endsWith(x))) && !TH.test(R); }
+  const an = c => /[A-Za-z0-9]/.test(c); return !an(L) && !an(R);
+}
+
+function addSpan(s, e, type){
+  S.spans = S.spans.filter(x => x[1] <= s || x[0] >= e);
+  S.spans.push([s, e, type, 'human']);
+  if ($('prop').checked) {
+    const t = S.item.text, lo = t.toLowerCase(), same = lo.length === t.length;
+    const low = same ? lo : t, nl = same ? t.slice(s, e).toLowerCase() : t.slice(s, e);
+    if (nl.replace(/\s/g, '').length >= 2) {
+      for (let i = low.indexOf(nl); i >= 0; i = low.indexOf(nl, i + 1)) {
+        const j = i + nl.length;
+        if (i !== s && !S.spans.some(x => x[0] < j && i < x[1]) && boundaryOk(t, i, j)) S.spans.push([i, j, type, 'copy']);
+      }
+    }
+  }
+}
+
+function applyType(type){
+  const r = selRange();
+  if (r) { addSpan(r[0], r[1], type); window.getSelection().removeAllRanges(); S.selIdx = -1; }
+  else if (S.selIdx >= 0) { S.spans[S.selIdx][2] = type; S.spans[S.selIdx][3] = 'human'; S.selIdx = -1; }
+  else return;
+  S.dirty = true; render();
+}
+
+async function save(status){
+  if (!S.item) return;
+  if (status === 'done' && S.pre === 'check') { const n = S.spans.filter(x => isPre(x[3])).length;
+    if (n) { alert(`ยังมีจุดสงสัยที่ยังไม่ได้ตัดสิน ${n} จุด (กรอบส้ม) คลิกแล้วกด Enter ถ้าถูก หรือ Del ถ้าผิด`); return; } }
+  if (status === 'done' && S.clash) { alert(`ยังมีป้ายทับกัน ${S.clash} จุด (กรอบแดง) เลือกแล้วกด Del ลบอันที่ผิดก่อน`); return; }
+  const secs = (S.item.secs || 0) + (Date.now() - S.t0) / 1000;
+  const spans = S.spans.map(x => [x[0], x[1], x[2], x[3]]);
+  await api('/api/save', {ann:S.ann, id:S.cur, spans, status, note:$('note').value, secs, pre:S.ann === 'final' ? 'final' : S.pre});
+  S.dirty = false; S.item.secs = secs; S.t0 = Date.now();
+  const it = S.items.find(x => x.id === S.cur); if (it) it.status = status;
+  toast(`บันทึกแล้ว ${spans.length} ป้าย`);
+  move(1);
+}
+
+function move(d){
+  const i = S.items.findIndex(x => x.id === S.cur) + d;
+  if (i >= 0 && i < S.items.length) load(S.items[i].id); else { renderList(); render(); }
+}
+
+$('text').addEventListener('mouseup', () => setTimeout(showSel, 0));
+$('text').addEventListener('click', e => {
+  const m = e.target.closest('mark');
+  if (m && window.getSelection().isCollapsed) { S.selIdx = +m.dataset.i; render(); }
+});
+document.addEventListener('keydown', e => {
+  if (e.target.matches && e.target.matches('input:not([type=checkbox]), textarea, select')) {
+    if (e.ctrlKey && e.key === 'Enter') { e.preventDefault(); save('done'); } return; }
+  if (!S.item) return;
+  if (e.ctrlKey && e.key === 'Enter') { e.preventDefault(); save('done'); return; }
+  if (e.altKey && e.key === 'ArrowRight') { e.preventDefault(); move(1); return; }
+  if (e.altKey && e.key === 'ArrowLeft') { e.preventDefault(); move(-1); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (KEY2TYPE[k]) { e.preventDefault(); applyType(KEY2TYPE[k]); return; }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && S.selIdx >= 0) { e.preventDefault(); S.spans.splice(S.selIdx, 1); S.selIdx = -1; S.dirty = true; render(); return; }
+  if (e.key === 'Enter' || (e.key === ' ' && e.target.closest && e.target.closest('button'))) e.preventDefault();  // กันปุ่มที่ค้าง focus ถูกกดซ้ำ
+  if (e.key === 'Enter' && S.selIdx >= 0) { S.spans[S.selIdx][3] = 'human'; S.selIdx = -1; S.dirty = true; render(); return; }
+  if (e.key === 'Escape') { S.selIdx = -1; window.getSelection().removeAllRanges(); render(); }
+});
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button, input[type=checkbox]'); if (b) b.blur(); });
+$('note').addEventListener('input', () => { if (!S.dirty) { S.dirty = true; render(); } });
+$('go').onclick = start;
+$('ann').addEventListener('keydown', e => { if (e.key === 'Enter') start(); });
+$('save').onclick = () => save('done');
+$('unsure').onclick = () => save('unsure');
+$('skip').onclick = () => save('skip');
+$('prev').onclick = () => move(-1);
+$('next').onclick = () => move(1);
+$('open').onclick = async () => {
+  try { const r = await api('/api/open', {id:S.cur}); toast(r.where ? `เปิดแล้ว ท่อนนี้อยู่ช่วง ${r.where[0]} – ${r.where[1]}` : 'เปิดแล้ว'); }
+  catch (err) { toast(err.message); }
+};
+window.addEventListener('beforeunload', e => { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+(async () => {
+  buildPalette();
+  const meta = await api('/api/meta'); S.meta = meta;
+  $('ann').value = mem('ann') || '';
+  $('pre').value = mem('pre') || (meta.has_qwen ? 'qwen' : 'rules');
+  if (!meta.has_qwen) $('pre').querySelector('option[value=qwen]').textContent = 'Qwen + กฎ (ยังไม่ได้รัน ใช้กฎแทน)';
+  if ($('ann').value) start();
+})();
+</script>
+</body>
+</html>

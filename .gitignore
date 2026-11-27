@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+# never commit real documents, work folders, keys or model weights
+data/real*/
+data/tor/
+data/tor_pub/
+data/tor_pub_work/
+data/tor_dl/
+data/public/
+runs*/
+*.safetensors
+.env

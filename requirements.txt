@@ -1,0 +1,19 @@
+# versions used for the paper (Python 3.12)
+torch==2.15.0
+transformers==5.22.2
+tokenizers==0.23.3
+sentencepiece==0.2.3
+safetensors==0.8.0
+accelerate==1.15.0
+huggingface_hub==2.4.0
+numpy==2.5.4
+pythainlp==5.4.0
+pymupdf==2.1
+# reading .docx / .pptx / .xlsx / .msg documents (annotate/readers.py)
+python-docx==1.2.0
+python-pptx==1.0.2
+openpyxl==3.1.5
+extract-msg==0.58.2
+# public benchmarks (ner/public_bench.py)
+pandas==3.1.1
+pyarrow==26.0.1
